@@ -289,6 +289,10 @@ Fleet: 11 ships, 5 combat hulls on Repeat Crimson-Reaver Sweep (Standard Issue g
   0.16.0 balancing item. Q16 phone catch-up (2026-12-03): E1, the exact crew-rollup cache (options doc).
 - Q17 text symbols (2026-12-03, verbatim): "Symbols like that are fine. I would just prefer to not use emoji and the
   like." Text glyphs (◈ ✦ ☆ ★ ⓘ × chevrons ✕ −) stay as text; the rule is only: no emoji (they become SVG icons).
+- Q18 research hidden-count line (2026-12-03): "Make the line a toggle". The "N researched blueprints hidden" note
+  becomes a small button that shows them in place (and hides them again); the Settings switch stays as the default.
+- Q19 blank cue (2026-12-03): "Count badge on Crafted Blanks". A count of uninspected blanks on Logistics and on the
+  Crafted Blanks section, gone once inspected.
 
 ## User request 2026-11-17: Research screen cleanup
 
