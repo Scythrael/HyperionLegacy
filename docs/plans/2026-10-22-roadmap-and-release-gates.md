@@ -677,3 +677,12 @@ What the fix round changed that pass 2 must cover (merged to feat at 9190eaa8, e
   catch-up measurement (user: "Measure first").
 - Model note (user 2026-11-16 check): the first sweep ran on Fable 5.2 (4 lanes); everything since (automated QA,
   builders, reviews) ran on Opus 5.5. Pass 2 runs on Fable 5.2, so its regression lane also double-checks the Opus fixes.
+
+### Fable pass 2: RUN (user go 2026-12-03, "Go: all four lanes in order")
+Order: lane 1 security, 2 online readiness, 3 exploits, 4 regressions; ONE at a time on Fable 5.2, no other builders.
+Starts after E1 (perf/e1-crew-rollup-cache) and the research toggle / blank badge merge into feat. Stop before the
+5-hour session nears 90% and resume after its reset. Findings: one ledger (docs/qa/2026-12-03-fable-pass2-ledger.md)
+plus docs/plans/2026-12-03-online-threat-model.md (lane 2).
+Readings before the run (2026-12-03): 5-hour 7%, weekly all models 2%, weekly Fable 0%.
+| Lane | 5-hour before/after | Weekly all before/after | Weekly Fable before/after |
+|---|---|---|---|
