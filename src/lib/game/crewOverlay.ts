@@ -383,6 +383,71 @@ export function scaleCrewContribution(crew: Record<string, number>, crewBonus: n
   return scaled;
 }
 
+// E1 (docs/qa/2026-11-17-phone-catchup-options.md; E1, user 2026-12-03): the crew ROLLUP CACHE. WHY: a long offline
+// catch-up reads every ship's crew map many times a step (stats, repair, deck handling, every patrol cycle's minting and
+// projections), and each reading re-summed the same bucket list into the same rollup (rollupBuckets was about 13% of a
+// five-patrol hour). The rollup is a pure function of (the list's content, the department filter, each division's
+// exact multiplier), since contrib(sig) is contributionForSignature(sig) times its division's multiplier (or untouched
+// at exactly 1) and the catalogs it reads are fixed in play. So a rollup is kept per list IDENTITY (a WeakMap, freed
+// with the list) and reused only when the filter and all six multipliers are the same numbers (===, NaN equal to NaN;
+// -0 and +0 match, and give the same sums since each key starts at +0). It is exact because a bucket list is never
+// changed in place (every crew write builds a new list: crew.ts addToBucketList and friends; crewRollupCache.test.ts
+// freezes every list over real play). Bypassed: a notable merged onto the list (a fresh list each call), a list holding
+// a division outside CREW_PROFESSIONS (a damaged save: its multiplier is not in the key), and the switch off (tests,
+// and the test fixtures that change a crew catalog for one call). A cold cache and a warm one give the same numbers.
+export const CREW_ROLLUP_CACHE_SWITCH = { live: true };
+
+interface CrewRollupCacheRow {
+  dept: CrewProfession | undefined;
+  mults: readonly number[];
+  rollup: Record<string, number>;
+}
+interface CrewRollupCacheEntry {
+  rows: CrewRollupCacheRow[];
+}
+// A ship's list sees a handful of readings (hull bonus on and off, the Flight Deck's own map); the oldest row goes first.
+const CREW_ROLLUP_CACHE_ROWS = 8;
+const ALL_DIVISIONS_UNSCALED: readonly number[] = CREW_PROFESSIONS.map(() => 1);
+const crewRollupCache = new WeakMap<readonly CrewBucket[], CrewRollupCacheEntry | null>();
+
+// The list's cache entry, or null when the list must not be cached (the switch off, an unknown division).
+function crewRollupCacheEntry(buckets: readonly CrewBucket[]): CrewRollupCacheEntry | null {
+  if (!CREW_ROLLUP_CACHE_SWITCH.live) return null;
+  let entry = crewRollupCache.get(buckets);
+  if (entry === undefined) {
+    entry = buckets.every((b) => CREW_PROFESSIONS.includes(b.profession)) ? { rows: [] } : null;
+    crewRollupCache.set(buckets, entry);
+  }
+  return entry;
+}
+
+const sameMult = (a: number, b: number): boolean => a === b || (a !== a && b !== b);
+
+// rollupBuckets over the list (only `dept`'s buckets when given), from the cache when the key matches.
+function cachedCrewRollup(
+  buckets: CrewBucket[],
+  dept: CrewProfession | undefined,
+  contrib: (sig: CrewSignature) => Record<string, number>,
+  cache: CrewRollupCacheEntry | null,
+  mults: readonly number[] | null,
+): Record<string, number> {
+  if (cache !== null && mults !== null) {
+    for (const row of cache.rows) {
+      if (row.dept !== dept) continue;
+      let i = 0;
+      while (i < mults.length && sameMult(row.mults[i], mults[i])) i++;
+      if (i === mults.length) return row.rollup;
+    }
+  }
+  const rollup = rollupBuckets(dept === undefined ? buckets : buckets.filter((b) => b.profession === dept), contrib);
+  if (cache !== null && mults !== null) {
+    if (cache.rows.length >= CREW_ROLLUP_CACHE_ROWS) cache.rows.shift();
+    // Frozen: a shared rollup is read only (rawShipCrewContribution copies it into its own map).
+    cache.rows.push({ dept, mults, rollup: Object.freeze(rollup) });
+  }
+  return rollup;
+}
+
 // The UN-amplified crew contribution (the pre-E4b body of shipCrewContribution, unchanged).
 // CP-4's rest fix round (user 2026-11-11 "Flight Deck's own only"): `dept` keeps only that department's OWN sources in
 // the map: its complement crew (buckets and assigned notables of that profession) and the officer heading it (the seat
@@ -452,19 +517,26 @@ function rawShipCrewContribution(state: GameState, ship: ShipInstance, hullBonus
   if (buckets.length > 0) {
     // CP-13 (OC-13): the hull family's division lift rides the quarters multiplier (a fresh reading, or a stamped run).
     const liftSpec = hullBonus ? hullSpecOf(ship) : undefined;
-    const contrib =
-      quartersMod || strength || complementMult !== 1
-        ? (sig: CrewSignature): Record<string, number> => {
-            const quarters = quartersMod ? quartersProfessionMultiplier(quartersMod, sig.profession, liftSpec) : 1;
-            const mult = (strength ? quarters * strength[sig.profession] : quarters) * complementMult;
-            const base = contributionForSignature(sig);
-            if (mult === 1) return base; // no change for this division: keep the base map
-            const scaled: Record<string, number> = {};
-            for (const k of Object.keys(base)) scaled[k] = base[k] * mult;
-            return scaled;
-          }
-        : contributionForSignature;
-    const rollup = rollupBuckets(buckets, contrib);
+    const scaledPath = quartersMod !== null || strength !== null || complementMult !== 1;
+    // One division's whole multiplier (quarters x Strength x the captain's complement multiplier).
+    const multOf = (profession: CrewProfession): number => {
+      const quarters = quartersMod ? quartersProfessionMultiplier(quartersMod, profession, liftSpec) : 1;
+      return (strength ? quarters * strength[profession] : quarters) * complementMult;
+    };
+    const contrib = scaledPath
+      ? (sig: CrewSignature): Record<string, number> => {
+          const mult = multOf(sig.profession);
+          const base = contributionForSignature(sig);
+          if (mult === 1) return base; // no change for this division: keep the base map
+          const scaled: Record<string, number> = {};
+          for (const k of Object.keys(base)) scaled[k] = base[k] * mult;
+          return scaled;
+        }
+      : contributionForSignature;
+    // E1: the rollup cache, used only for the complement's own stored list (a merged notable makes a fresh list).
+    const cache = assignedNotables.length === 0 ? crewRollupCacheEntry(buckets) : null;
+    const mults = cache === null ? null : scaledPath ? CREW_PROFESSIONS.map(multOf) : ALL_DIVISIONS_UNSCALED;
+    const rollup = cachedCrewRollup(buckets, undefined, contrib, cache, mults);
     // CP-2 (OC-3): Crew Effectiveness ("healthy crew work better", D26). The complement's own crew.crewEffectiveness
     // (the Medical buff and the Earth-born per-head racial, already through the quarters and Strength multipliers
     // above) plus every assigned officer's Earth-born racial lifts every OTHER complement key by
@@ -472,7 +544,7 @@ function rawShipCrewContribution(state: GameState, ship: ShipInstance, hullBonus
     // not scaled. Exactly 1 without it, and then every value is added as before (no float op).
     const lift = crewEffectivenessMultiplier((rollup[EFFECTIVENESS_KEY] ?? 0) + officerEffectivenessRacials(state, ship, bridgeMod, officerOutput));
     // CP-4's rest fix round: with `dept`, only that department's crew are added (at the whole ship's lift).
-    const kept = dept === undefined ? rollup : rollupBuckets(buckets.filter((b) => b.profession === dept), contrib);
+    const kept = dept === undefined ? rollup : cachedCrewRollup(buckets, dept, contrib, cache, mults);
     for (const key of Object.keys(kept)) add(key, lift === 1 || key === EFFECTIVENESS_KEY ? kept[key] : kept[key] * lift);
   }
 

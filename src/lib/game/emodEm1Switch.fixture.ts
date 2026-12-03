@@ -11,6 +11,7 @@
 // nothing else on the sheet moved; emodGoldens.test.ts pins the new power numbers and proves the switch reproduces
 // its own EM-0 capture.
 
+import { CREW_ROLLUP_CACHE_SWITCH } from "./crewOverlay";
 import { SHIP_TYPES, type ShipTypeKey } from "./model";
 import { CREW_PROFESSION_BUFFS } from "./crewBuffs";
 import { CREW_RACES } from "./crewRaces";
@@ -31,7 +32,10 @@ export function withEm1Off<T>(run: () => T): T {
     bonuses: bonuses.map((d) => d.magnitude),
     martian: { ...martian },
   };
+  // E1: the crew rollup cache is off while a catalog is changed, so no rollup is shared across the change.
+  const cacheWas = CREW_ROLLUP_CACHE_SWITCH.live;
   try {
+    CREW_ROLLUP_CACHE_SWITCH.live = false;
     for (const h of hulls) SHIP_TYPES[h].basePowerOutput = 0;
     for (const d of buffs) d.magnitude = 0;
     for (const d of bonuses) (d as { magnitude: number }).magnitude = 0;
@@ -39,6 +43,7 @@ export function withEm1Off<T>(run: () => T): T {
     martian.complement = 0;
     return run();
   } finally {
+    CREW_ROLLUP_CACHE_SWITCH.live = cacheWas;
     hulls.forEach((h, i) => (SHIP_TYPES[h].basePowerOutput = saved.hulls[i]));
     buffs.forEach((d, i) => (d.magnitude = saved.buffs[i]));
     bonuses.forEach((d, i) => ((d as { magnitude: number }).magnitude = saved.bonuses[i]));
