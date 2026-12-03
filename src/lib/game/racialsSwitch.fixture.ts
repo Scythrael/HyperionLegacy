@@ -11,6 +11,7 @@
 // `droneAndSurvey: false` restores only the Spacer key, for a fixture that hashes the crew MAP itself (the drone and
 // survey keys always sat in it, so zeroing them would move the map although nothing reads it differently there).
 
+import { CREW_ROLLUP_CACHE_SWITCH } from "./crewOverlay";
 import { CREW_PROFESSION_BUFFS, CREW_STAT_KEYS } from "./crewBuffs";
 import { CREW_RACES } from "./crewRaces";
 import type { CrewRace } from "./model";
@@ -27,7 +28,10 @@ export function withRacialsOff<T>(run: () => T, opts: { droneAndSurvey?: boolean
   const races = RACIALS_SWITCHED_RACES.map((r) => CREW_RACES[r].racialBonus);
   const spacer = CREW_RACES.spacer.racialBonus;
   const saved = { defs: defs.map((d) => d.magnitude), races: races.map((rb) => ({ ...rb })), spacer: { ...spacer } };
+  // E1: the crew rollup cache is off while a catalog is changed, so no rollup is shared across the change.
+  const cacheWas = CREW_ROLLUP_CACHE_SWITCH.live;
   try {
+    CREW_ROLLUP_CACHE_SWITCH.live = false;
     spacer.statKey = CREW_STAT_KEYS.endurance;
     if (zero) {
       for (const d of defs) d.magnitude = 0;
@@ -38,6 +42,7 @@ export function withRacialsOff<T>(run: () => T, opts: { droneAndSurvey?: boolean
     }
     return run();
   } finally {
+    CREW_ROLLUP_CACHE_SWITCH.live = cacheWas;
     defs.forEach((d, i) => (d.magnitude = saved.defs[i]));
     races.forEach((rb, i) => Object.assign(rb, saved.races[i]));
     Object.assign(spacer, saved.spacer);

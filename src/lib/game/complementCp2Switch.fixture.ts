@@ -12,6 +12,7 @@
 // `transit: false` leaves Fast Departure / Fast Return switched ON, for a fixture whose pre-CP-2 capture had them
 // acting (their old merged fold and the new per-leg fold give the same whole ticks there).
 
+import { CREW_ROLLUP_CACHE_SWITCH } from "./crewOverlay";
 import { CREW_PROFESSION_BUFFS, SECOND_LEVEL_EXCLUSIVE } from "./crewBuffs";
 import { CREW_RACES } from "./crewRaces";
 import type { CrewRace } from "./model";
@@ -26,7 +27,10 @@ export function withCp2Off<T>(run: () => T, opts: { transit?: boolean } = {}): T
   if (defs.length !== ids.length) throw new Error("withCp2Off: a switched buff id is missing from the catalog");
   const races = CP2_SWITCHED_RACES.map((r) => CREW_RACES[r].racialBonus);
   const saved = { defs: defs.map((d) => d.magnitude), races: races.map((rb) => ({ ...rb })) };
+  // E1: the crew rollup cache is off while a catalog is changed, so no rollup is shared across the change.
+  const cacheWas = CREW_ROLLUP_CACHE_SWITCH.live;
   try {
+    CREW_ROLLUP_CACHE_SWITCH.live = false;
     for (const d of defs) d.magnitude = 0;
     for (const rb of races) {
       rb.seniorStaff = 0;
@@ -34,6 +38,7 @@ export function withCp2Off<T>(run: () => T, opts: { transit?: boolean } = {}): T
     }
     return run();
   } finally {
+    CREW_ROLLUP_CACHE_SWITCH.live = cacheWas;
     defs.forEach((d, i) => (d.magnitude = saved.defs[i]));
     races.forEach((rb, i) => Object.assign(rb, saved.races[i]));
   }
