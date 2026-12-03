@@ -39,6 +39,18 @@ Reading (Claude, to confirm when 0.15.0 is designed):
   items, and so on). Claiming is the player's action, not automatic.
 - The same system is the base for later daily, weekly and monthly missions (user's words: "later").
 - Fits the 0.15.0 row "Tutorial, story and quests" and the tutorial AI's voice above.
+Follow-up (user, 2026-12-03, verbatim): "Yeah. The objective can have a little button within it (A ?) that can guide
+you to where to go. That way, if you use the tutorial over again, it can guide you teh same way. Though rewards won't
+be provided multiple times for the tutorial steps, mind you. The daily and weekly quests can be used to lead you to
+where you want to go. Perhaps a ? button and a GO button inside the panel."
+Reading:
+- Each objective has a small "?" button that GUIDES the player to where to go (shows the way to the right screen and
+  control).
+- The tutorial can be REPLAYED and guides the same way, but tutorial rewards are claimed ONCE only (a replay pays
+  nothing again).
+- Daily and weekly quests use the same guidance to lead the player where they need to go.
+- In the objectives panel: a "?" button (explain and guide) and a "GO" button (take me there). Proposal to confirm at
+  design time: "?" points out the way step by step, "GO" jumps straight to the screen.
 Open questions for the 0.15.0 design (not decided; the user's calls):
 - Daily/weekly/monthly missions against the calm, no-guilt promise: the master design's weekly sector events
   (fleet_admiral_master_design.md 8.F.8) are framed "without daily-login guilt" and "absent players lose nothing they
