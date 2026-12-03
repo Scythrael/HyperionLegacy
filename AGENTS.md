@@ -77,9 +77,11 @@ is missing.
   - The first run of each mission type and the first expedition cannot be lost. Tier II and up can.
   - Every ship gets free Standard-Issue Sensor Suite, Bridge Module, and Crew Quarters (save version 72).
   - The research tech tree is a future idea, not a missing feature.
-- **Open questions the owner has not answered yet:** Repeat patrols that stop as "outmatched", the phone catch-up
-  option, and whether text symbols (◈ ✦ ☆ ⓘ × chevrons) become drawn icons. Data about these is useful; a verdict
-  is not yours to give.
+  - Repeat patrols that stop as "outmatched" are working as designed; their pace is a 0.16.0 balancing item (owner,
+    2026-12-03).
+  - Phone catch-up: the owner chose the exact crew-rollup cache (option E1, 2026-12-03); other options are not wanted.
+  - Text symbols (◈ ✦ ☆ ⓘ × chevrons) are fine as text; only emoji must become drawn icons (owner, 2026-12-03).
+- **Open questions the owner has not answered yet:** none at the moment.
 
 ### Where the truth lives
 

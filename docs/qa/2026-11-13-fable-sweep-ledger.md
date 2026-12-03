@@ -287,6 +287,8 @@ Fleet: 11 ships, 5 combat hulls on Repeat Crimson-Reaver Sweep (Standard Issue g
 - Q15 outmatched stop pace (2026-12-03): "Keep it, tune in 0.16.0". Repeat patrols that stop "outmatched" (3 of 5 in
   the Standard-Issue fixture within 30 h) are working as designed; the pace (climb every 20 routes, wear, gear) is a
   0.16.0 balancing item. Q16 phone catch-up (2026-12-03): E1, the exact crew-rollup cache (options doc).
+- Q17 text symbols (2026-12-03, verbatim): "Symbols like that are fine. I would just prefer to not use emoji and the
+  like." Text glyphs (◈ ✦ ☆ ★ ⓘ × chevrons ✕ −) stay as text; the rule is only: no emoji (they become SVG icons).
 
 ## User request 2026-11-17: Research screen cleanup
 
