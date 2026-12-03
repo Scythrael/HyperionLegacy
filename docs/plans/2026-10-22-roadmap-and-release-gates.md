@@ -55,6 +55,40 @@ Reading:
   get to where you're going." So: "GO" appears on daily/weekly/monthly objectives (jumps straight there); "?" shows
   the way, using the SAME guidance look as the tutorial: the screen dims and the control to click next is highlighted,
   step by step until the player arrives.
+- GO SCOPE (user, 2026-12-03): "Go would take you to the general screen, not progressing through each manual click for
+  you." GO only navigates. Guardrails Claude proposed and the user agreed with ("Yeah"): (1) GO never acts for the
+  player: no crafting, no claiming, no skipped costs or timers; (2) objectives are about DOING (craft, refine, launch),
+  never "visit a screen", so GO cannot complete one; (3) a reward never exceeds what the task costs, and each daily,
+  weekly or monthly objective pays once per period (a payout rule, not a stacking-bonus cap).
+
+### Submission objectives (user, 2026-12-03, for the 0.15.0 quest system)
+Verbatim: "Also, I'm thinking we might have objectives that basically have the player make something that disappears
+when you complete the objective. So if you have a monthly objective that says "Build a destroyer with a full set of T1
+ship systems.", the go button would basically check what you need next in the process. From the raw material (which
+would basically tell you that you need a raw material with a litlte message perhaps), up through components, crafting
+the ship, crafting each ship system, and then equipping them. Then, when you click the "complete" option, you have to
+select the item to provide. A little popup says "If you submit this item to complete the objective, it is gone
+forever. Proceed?" and when you hit yes, it's gone. Poof. If something is favorited or locked, you can't do this with
+it. Perhaps this could be part of the quest system that I was mentioning that would go along with 0.15.0."
+Reading:
+- Some objectives ask the player to BUILD something and TURN IT IN; the item is consumed for good on completion.
+- On these, GO works out the NEXT missing step in the whole chain and goes there: raw material (with a short message
+  that a raw material is needed), then components, the ship itself, each ship system, then installing them. ("Equipping"
+  in the quote; the game's word is "install".)
+- "Complete" opens a picker of eligible items; the player chooses one; a confirmation reads (user's draft) "If you
+  submit this item to complete the objective, it is gone forever. Proceed?"; Yes consumes it.
+- Favorited or locked items can never be submitted (they are not offered, or are shown as not allowed).
+- Home: the 0.15.0 quest system.
+Notes from the code (2026-12-03), for the design:
+- Equipment pieces already have a FAVORITED flag in the save (model.ts, "permanently exempt" from salvage). SHIP
+  favorites live in localStorage per device (model.ts comment), so "favorited ships can't be submitted" would differ
+  between devices until favorites move into the save (or into the 0.14.1 account).
+- There is no general "locked item" flag yet; "locked" would need defining (a new lock, or reuse favorites).
+Open questions (the user's calls, at design time):
+- Submitting a SHIP: must it be docked and idle; what happens to its captain and crew (unassigned, kept), its cargo,
+  and its installed systems (consumed with it, as the objective requires them)?
+- Do the submitted ship's systems need a minimum quality, or any Tier I piece?
+- Can an item that is only partly built (a ship missing one system) be submitted? (Reading: no, it must meet the spec.)
 Open questions for the 0.15.0 design (not decided; the user's calls):
 - Daily/weekly/monthly missions against the calm, no-guilt promise: the master design's weekly sector events
   (fleet_admiral_master_design.md 8.F.8) are framed "without daily-login guilt" and "absent players lose nothing they
