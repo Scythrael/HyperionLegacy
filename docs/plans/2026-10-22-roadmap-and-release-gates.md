@@ -91,8 +91,10 @@ specified by the mission."
 - Quality and every other requirement come from the objective itself (working name "fulfillment order"; final name
   open): each one states exactly what it needs.
 - No partial submissions: the item must match EXACTLY what the objective specifies.
-Still open (the user's call, at design time): what happens to a submitted ship's captain, crew and cargo (unassigned
-and kept, cargo returned to storage?), and its installed systems (consumed with it, since the objective requires them).
+- ANSWERED (user, 2026-12-03, verbatim): "When you hand in a ship, what happens to its captain, crew and cargo? It does
+  not go with thge mission. Unassigned and kept. Yes." So the captain, crew and cargo never go with the ship: the
+  captain and crew are unassigned and kept, and the cargo is kept (returned to storage). The ship and the installed
+  systems the objective requires are what is handed in.
 Open questions for the 0.15.0 design (not decided; the user's calls):
 - Daily/weekly/monthly missions against the calm, no-guilt promise: the master design's weekly sector events
   (fleet_admiral_master_design.md 8.F.8) are framed "without daily-login guilt" and "absent players lose nothing they
