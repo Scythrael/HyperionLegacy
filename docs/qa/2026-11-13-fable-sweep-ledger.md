@@ -293,6 +293,16 @@ Fleet: 11 ships, 5 combat hulls on Repeat Crimson-Reaver Sweep (Standard Issue g
   becomes a small button that shows them in place (and hides them again); the Settings switch stays as the default.
 - Q19 blank cue (2026-12-03): "Count badge on Crafted Blanks". A count of uninspected blanks on Logistics and on the
   Crafted Blanks section, gone once inspected.
+- BUILT (2026-12-03): Q16 E1 crew-rollup cache (b4d7c1f9, merged eb273026): about 315 to 273 us a step on the patrol
+  perf fixture; 9 new tests incl. a deep-freeze guard and cache on/off whole-state equality; one fresh review found
+  nothing significant; its scratch 4-day check (12 crewed ships, 7 patrols, Standard-Issue on) gave equal hashes for
+  997 s chunks and for the sliced async tick job vs 1 s steps. Q18 research reveal button + Q19 uninspected blank count
+  badge (ced8c27c, merged de21ca96): browser-checked at 375 px on a save with 2 blanks (badge 2, then 1, then gone;
+  "Show 6 researched blueprints" / "Hide researched blueprints"; console clean).
+  - Observation (not a player path): a SINGLE economyTick(4 days) call did not finish within 55 minutes in the review's
+    scratch test (a 1 h single call took about 4 s), so one huge call slows sharply on long spans. Production catch-up
+    steps 1 s at a time and no UI path makes one big call (checked 2026-12-03), so players never hit it. Worth a look
+    in Fable pass 2 lane 4 (performance as stability) if a future path ever batches.
 
 ## User request 2026-11-17: Research screen cleanup
 
