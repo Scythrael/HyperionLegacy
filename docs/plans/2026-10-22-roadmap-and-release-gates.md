@@ -28,6 +28,24 @@ docs/plans/2026-09-15-exploration-crew-saga-0.14.0-design.md (:31 and :590-591).
 ## Tutorial AI line (user, 2026-10-23, for 0.15.0)
 The tutorial AI should voice humor in adversity, for example: "Studies have found that a little humor in the face of adversity results in an improved mood and extra productivity." (source: docs/plans/2026-10-22-hotfix-0.13.11-secret-generator-capture.md, answer F3)
 
+## 0.15.0: objectives (user, 2026-12-03)
+Verbatim: "One future plan we can use for 0.15.0. A set of objectives that you can complete. So, during the tutorial,
+you have an objective related to what you're trying to do. Something like "craft X item" and so forth. When you
+complete that objective at that point, you can click that objective and gain experience/currency/items/etc. Something
+that can later be used for things like daily/weekly/monthly missions."
+Reading (Claude, to confirm when 0.15.0 is designed):
+- One OBJECTIVE system, built first for the tutorial: the current objective names what the player is doing next
+  ("craft X"), completes when the game sees it happen, and is then CLICKED to claim its reward (experience, currency,
+  items, and so on). Claiming is the player's action, not automatic.
+- The same system is the base for later daily, weekly and monthly missions (user's words: "later").
+- Fits the 0.15.0 row "Tutorial, story and quests" and the tutorial AI's voice above.
+Open questions for the 0.15.0 design (not decided; the user's calls):
+- Daily/weekly/monthly missions against the calm, no-guilt promise: the master design's weekly sector events
+  (fleet_admiral_master_design.md 8.F.8) are framed "without daily-login guilt" and "absent players lose nothing they
+  were entitled to". Do missions expire, roll over, or stack while away?
+- Unclaimed rewards: do they wait indefinitely (no pressure to click at once)?
+- Relation to the story quests in the same patch: separate lists, or quests built on objectives?
+
 Future theme work (user 2026-10-23): a theme STYLE dropdown with the gradient types (A wash, B edges, C one sweep, D wash plus shine) next to the color theme selector.
 
 0.14.2 theme builder idea (user 2026-10-23, verbatim): "Also. another idea for 0.14.2 as well. The theme unlocks. We
