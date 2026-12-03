@@ -2,7 +2,8 @@
 
 Research only (no build). Measured on feat/crew-0.14.0 @ 0f6956bc against prod tag release/0.13.11.4, five Repeat
 patrols (src/lib/game/patrolPerf.fixture.ts), quiet desktop, bundled with the repo's rolldown, 1 h of 1 s steps.
-Phones assumed 3x to 6x slower. Status: awaiting the user's choice.
+Phones assumed 3x to 6x slower. Status: DECIDED (user, 2026-12-03): **E1** (the small exact speedup: cache the crew
+rollup in rawShipCrewContribution; results byte-identical). E2 and the R options are not chosen.
 
 ## Why 0.14.0 is slower than prod
 
