@@ -13,8 +13,9 @@ import {
   RESEARCH_FILTER_EMPTY_TEXT,
   filterBlueprintTierGroups,
   researchCategoryOptions,
-  researchHiddenCountText,
+  researchRevealToggle,
   researchSearchText,
+  researchShowsCompleted,
   researchStatusOf,
   researchStatusOptions,
   researchTierOptions,
@@ -228,9 +229,44 @@ describe("researchFilter", () => {
     expect(tiers.slice(1).map((t) => t.label)).toEqual(groups.map((g) => ["I", "II", "III", "IV", "V", "VI", "VII"][g.tier - 1]));
   });
 
-  it("hidden-count line names the count and points at Settings", () => {
-    expect(researchHiddenCountText(12)).toBe("12 researched blueprints hidden (Settings > Show completed research)");
-    expect(researchHiddenCountText(1)).toBe("1 researched blueprint hidden (Settings > Show completed research)");
+  // Ledger Q18 (user 2026-12-03): the hidden-count note became a per-view reveal button.
+  it("the reveal button: Show N researched while hidden, Hide researched while revealed, nothing while the setting is on", () => {
+    // Setting off, nothing revealed: the button names the hidden count; none when nothing is hidden.
+    expect(researchRevealToggle(false, false, 3)).toEqual({ label: "Show 3 researched", ariaLabel: "Show 3 researched blueprints", reveal: true });
+    expect(researchRevealToggle(false, false, 1)).toEqual({ label: "Show 1 researched", ariaLabel: "Show 1 researched blueprint", reveal: true });
+    expect(researchRevealToggle(false, false, 0)).toBeNull();
+    // Revealed: the matching Hide button, whatever the (now zero) hidden count.
+    expect(researchRevealToggle(false, true, 0)).toEqual({ label: "Hide researched", ariaLabel: "Hide researched blueprints", reveal: false });
+    // Setting on: exactly as before the button existed, no button at all.
+    expect(researchRevealToggle(true, false, 0)).toBeNull();
+    expect(researchRevealToggle(true, true, 5)).toBeNull();
+    // What the list shows: the setting or the reveal.
+    expect(researchShowsCompleted(false, false)).toBe(false);
+    expect(researchShowsCompleted(false, true)).toBe(true);
+    expect(researchShowsCompleted(true, false)).toBe(true);
+    expect(researchShowsCompleted(true, true)).toBe(true);
+  });
+
+  it("a reveal round trip: the button's count is what the reveal brings back, and hiding again restores the list", () => {
+    const researched = ["frameSegmentBp", "powerCouplingBp", "sprintDriveBp"];
+    const s = labState({ researchedBlueprints: researched });
+    const groups = tierGroups();
+    for (const v of [view(), view({ family: "propulsion" }), view({ tier: 1 })]) {
+      const hidden = filterBlueprintTierGroups(s, groups, v, researchShowsCompleted(false, false));
+      const button = researchRevealToggle(false, false, hidden.hiddenResearched);
+      expect(button?.reveal).toBe(true);
+      const revealed = filterBlueprintTierGroups(s, groups, v, researchShowsCompleted(false, true));
+      expect(revealed.matched - hidden.matched).toBe(hidden.hiddenResearched);
+      expect(revealed.hiddenResearched).toBe(0);
+      expect(researchRevealToggle(false, true, revealed.hiddenResearched)?.label).toBe("Hide researched");
+      // Hidden again: the same list as before the reveal.
+      expect(keysOf(filterBlueprintTierGroups(s, groups, v, researchShowsCompleted(false, false)).groups)).toEqual(keysOf(hidden.groups));
+    }
+    // While revealed, a remembered Researched status narrows to exactly the researched blueprints, as with the setting on.
+    expect(keysOf(filterBlueprintTierGroups(s, groups, view({ status: "researched" }), researchShowsCompleted(false, true)).groups)).toEqual(researched);
+    // The Researched chip is offered while revealed.
+    expect(researchStatusOptions(researchShowsCompleted(false, true)).map((o) => o.key)).toContain("researched");
+    expect(researchStatusOptions(researchShowsCompleted(false, false)).map((o) => o.key)).not.toContain("researched");
   });
 });
 
@@ -241,7 +277,8 @@ describe("Research tab filter bar wiring (App.svelte)", () => {
   const researchTab = app.slice(app.indexOf('{#if activeResearchSubTab === "research"}'), app.indexOf('{#if activeResearchSubTab === "relics"}'));
 
   it("the list renders the filtered groups, never the raw tier groups", () => {
-    expect(app).toMatch(/\$: researchFiltered = filterBlueprintTierGroups\(state, blueprintTierGroups, researchView, showCompletedResearch\)/);
+    expect(app).toMatch(/\$: researchFiltered = filterBlueprintTierGroups\(state, blueprintTierGroups, researchView, researchShowCompleted\)/);
+    expect(app).toContain("$: researchShowCompleted = researchShowsCompleted(showCompletedResearch, researchRevealResearched);");
     expect(researchTab).toContain("{#each researchFiltered.groups as group (group.tier)}");
     expect(researchTab).not.toContain("{#each blueprintTierGroups as group");
   });
@@ -251,18 +288,26 @@ describe("Research tab filter bar wiring (App.svelte)", () => {
     expect(researchTab).toContain('placeholder="Search blueprints or materials"');
     expect(researchTab).toContain("bind:value={researchView.search}");
     for (const g of ["status", "category", "tier"]) expect(researchTab).toContain(`aria-label="Filter research by ${g}"`);
-    expect(researchTab).toContain("researchStatusOptions(showCompletedResearch)");
+    expect(researchTab).toContain("researchStatusOptions(researchShowCompleted)");
     expect(researchTab).toContain("researchCategoryOptions(state, blueprintTierGroups, researchView.family)");
     expect(researchTab).toContain("researchTierOptions(blueprintTierGroups)");
     expect((researchTab.match(/aria-pressed=\{researchView\.(family|tier) === opt\.key\}/g) ?? []).length).toBe(2);
     // A remembered Researched status shows All pressed while completed research is hidden.
     expect(researchTab).toContain("aria-pressed={researchStatusPressed === opt.key}");
-    expect(app).toContain('$: researchStatusPressed = !showCompletedResearch && researchView.status === "researched" ? "all" : researchView.status;');
+    expect(app).toContain('$: researchStatusPressed = !researchShowCompleted && researchView.status === "researched" ? "all" : researchView.status;');
   });
 
-  it("the hidden-count line, the empty state and Clear filters", () => {
-    expect(researchTab).toContain("{#if !showCompletedResearch && researchFiltered.hiddenResearched > 0}");
-    expect(researchTab).toContain("{researchHiddenCountText(researchFiltered.hiddenResearched)}");
+  it("the reveal button, the empty state and Clear filters", () => {
+    // Ledger Q18: the button reads the pure toggle, flips only component state, and never touches the setting.
+    expect(app).toContain("$: researchReveal = researchRevealToggle(showCompletedResearch, researchRevealResearched, researchFiltered.hiddenResearched);");
+    expect(app).toContain("let researchRevealResearched = false;");
+    expect(app).toContain("$: activeTab, activeFoundryFacility, activeResearchSubTab, showCompletedResearch, (researchRevealResearched = false);");
+    expect(researchTab).toContain("{#if researchReveal !== null}");
+    expect(researchTab).toMatch(/class="ship-chip"\s*aria-label=\{researchReveal\.ariaLabel\}\s*on:click=\{\(\) => \(researchRevealResearched = reveal\)\}/);
+    expect(researchTab).toContain("{researchReveal.label}");
+    expect(researchTab).not.toContain("saveShowCompletedResearch");
+    expect(researchTab).not.toContain("showCompletedResearch =");
+    expect((app.match(/saveShowCompletedResearch\(/g) ?? []).length).toBe(1); // the Settings switch only
     // Empty: the filter message while a filter narrows the list, else every blueprint is researched (and hidden).
     expect(researchTab).toContain("{researchFiltersActive ? RESEARCH_FILTER_EMPTY_TEXT : RESEARCH_ALL_DONE_TEXT}");
     expect(RESEARCH_FILTER_EMPTY_TEXT).toBe("No blueprints match these filters.");

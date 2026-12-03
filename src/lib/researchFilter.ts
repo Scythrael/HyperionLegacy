@@ -217,7 +217,27 @@ export const RESEARCH_FILTER_EMPTY_TEXT = "No blueprints match these filters.";
 // The empty list with no filter narrowing it: everything left is researched and hidden (the setting is off).
 export const RESEARCH_ALL_DONE_TEXT = "Every blueprint is researched.";
 
-// The line under the filter bar while completed research is hidden. Pure.
-export function researchHiddenCountText(n: number): string {
-  return `${n} researched blueprint${n === 1 ? "" : "s"} hidden (Settings > Show completed research)`;
+// Whether the Research list shows researched blueprints: the Settings switch (the remembered default), or the list's
+// own reveal button pressed this view (component state, never saved, never the setting). Pure.
+export function researchShowsCompleted(setting: boolean, revealed: boolean): boolean {
+  return setting || revealed;
+}
+
+// The small button under the filter bar while the Settings switch is off (ledger Q18, user 2026-12-03): "Show 3
+// researched" reveals the researched blueprints the view hides, right there in the list; while revealed, "Hide
+// researched" puts them away again. `hiddenCount` is filterBlueprintTierGroups' hiddenResearched for the view as shown.
+// Null (no button) while the setting is on, or when nothing is hidden and nothing is revealed. Pure.
+export function researchRevealToggle(
+  setting: boolean,
+  revealed: boolean,
+  hiddenCount: number
+): { label: string; ariaLabel: string; reveal: boolean } | null {
+  if (setting) return null;
+  if (revealed) return { label: "Hide researched", ariaLabel: "Hide researched blueprints", reveal: false };
+  if (hiddenCount <= 0) return null;
+  return {
+    label: `Show ${hiddenCount} researched`,
+    ariaLabel: `Show ${hiddenCount} researched blueprint${hiddenCount === 1 ? "" : "s"}`,
+    reveal: true,
+  };
 }

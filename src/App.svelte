@@ -1238,6 +1238,8 @@
   import { orderStockContext, qualityChips } from "./lib/ui/materialLinesDisplay";
   // Material Lines ML-5: the quality-bucketed blank store's readers (Crafted Blanks shows exactly what it holds).
   import { blankTotal, highestBlankQuality } from "./lib/game/qualityBlanks";
+  // Ledger Q19: the uninspected-blank count badge (Logistics nav entry + the Crafted Blanks tab).
+  import { uninspectedBlankAriaText, uninspectedBlankBadgeText, uninspectedBlankCount } from "./lib/game/pickerBlanks";
   import { refineJobDurationTicks } from "./lib/game/tick";
   // GEAR WEAR step 4: the cycle a patrol dispatched now would start (its frozen gear), for the dispatch forecast.
   import { patrolDispatchCycle } from "./lib/game/tick";
@@ -1353,7 +1355,8 @@
     RESEARCH_ALL_DONE_TEXT,
     filterBlueprintTierGroups,
     researchCategoryOptions,
-    researchHiddenCountText,
+    researchRevealToggle,
+    researchShowsCompleted,
     researchStatusOptions,
     researchTierOptions,
     type ResearchFilterView,
@@ -8505,6 +8508,15 @@
     .map((key) => ({ key, count: blankTotal(state.blanks, key), chips: qualityChips(state.blanks, key), label: BLUEPRINTS[key]?.label ?? key }))
     .filter((r) => r.count.gt(0))
     .sort((a, b) => a.label.localeCompare(b.label));
+  // Ledger Q19 (user 2026-12-03): the unread-style count of whole uninspected blanks (pickerBlanks.ts, pure), shown on
+  // the Logistics nav entry and the Crafted Blanks tab while at least one is held, gone at zero. Display only; it names
+  // `state` so a finished craft or an inspect moves it at once.
+  $: uninspectedBlanks = uninspectedBlankCount(state.blanks);
+  // The Logistics rail with the Crafted Blanks tab carrying that count (ConsoleTabs' own count pill, the Refugees
+  // tab's idiom), only while there is something to inspect.
+  $: logisticsTabs = LOGISTICS_TABS.map((t) =>
+    t.key === "craftedBlanks" && uninspectedBlanks > 0 ? { ...t, count: uninspectedBlanks } : t
+  );
 
   // E-CREW 0.14.0 (Task 10): the blank tiles grouped Ship Systems / Away-Team Gear / Implants (the
   // approved mockup's shelves), empty groups dropped. A blueprint that mints no gear (none should reach
@@ -10936,6 +10948,15 @@
   // is a plain function so the logic reads top-to-bottom; the $: line lists dashboardModel +
   // state as its reactive dependencies so the set refreshes as either changes.
   $: navAttention = deriveNavAttention(dashboardModel, state);
+  // A bottom-nav button's accessible name: the visible caption plus what its decorative marks say, the attention dot
+  // ("needs attention") and the Logistics uninspected-blank count (ledger Q19, "3 blanks to inspect"). Undefined
+  // when neither shows, so the name falls back to the visible caption.
+  function navTabAriaLabel(label: string, attention: boolean, blanks: number): string | undefined {
+    const parts: string[] = [];
+    if (attention) parts.push("needs attention");
+    if (blanks > 0) parts.push(uninspectedBlankAriaText(blanks));
+    return parts.length > 0 ? `${label} (${parts.join(", ")})` : undefined;
+  }
   // Facility-card attention dots (0.13.3 Unit 4.6b): the cascade's next step down, the set of
   // Facilities dashboard cards to dot. Deliberately derived from the SAME dashboardModel the
   // line above uses (and nothing else), so a card dot and the Facilities nav dot can never
@@ -11612,13 +11633,25 @@
   // Settings > Show completed research is on. It names `state` so the statuses follow every tick.
   let researchView: ResearchFilterView = loadResearchFilterView();
   $: saveResearchFilterView(researchView);
-  $: researchFiltered = filterBlueprintTierGroups(state, blueprintTierGroups, researchView, showCompletedResearch);
+  // The list's own "Show 3 researched" / "Hide researched" button (ledger Q18, user 2026-12-03): a per-view,
+  // session-only reveal while the setting is off. Component state only, never saved and never the setting (which stays
+  // the remembered default). It resets whenever the player leaves the Research list (another program, facility or
+  // Research Lab sub-tab) or flips the setting, so each visit opens on the setting's choice.
+  let researchRevealResearched = false;
+  $: activeTab, activeFoundryFacility, activeResearchSubTab, showCompletedResearch, (researchRevealResearched = false);
+  // Whether the list shows researched blueprints right now: the setting, or the reveal button. Every reader below (the
+  // filter, the Status chips, the pressed chip) takes this one value, so a revealed list behaves exactly as if the
+  // setting were on.
+  $: researchShowCompleted = researchShowsCompleted(showCompletedResearch, researchRevealResearched);
+  $: researchFiltered = filterBlueprintTierGroups(state, blueprintTierGroups, researchView, researchShowCompleted);
+  $: researchReveal = researchRevealToggle(showCompletedResearch, researchRevealResearched, researchFiltered.hiddenResearched);
   function clearResearchFilters(): void {
     researchView = { ...DEFAULT_RESEARCH_FILTER_VIEW };
   }
   // The Status chip shown pressed: a remembered Researched choice reads as All while completed research is hidden (the
-  // filter treats it as All too), and comes back when the setting is turned on again.
-  $: researchStatusPressed = !showCompletedResearch && researchView.status === "researched" ? "all" : researchView.status;
+  // filter treats it as All too), and comes back when the setting is turned on again or the list's reveal button is
+  // pressed.
+  $: researchStatusPressed = !researchShowCompleted && researchView.status === "researched" ? "all" : researchView.status;
   // Whether any filter is narrowing the list, so the empty state offers Clear filters only when there is something to
   // clear.
   $: researchFiltersActive =
@@ -14320,7 +14353,9 @@
                      materials, output, unlocked hull) and three single-select chip groups (Status, Category, Tier),
                      combined with AND. The list below renders researchFiltered (researchFilter.ts, pure), the same tier
                      groups and shelves with the misses removed; the card markup is unchanged. Researched blueprints are
-                     hidden unless Settings > Show completed research is on, and the note says how many. Each chip group
+                     hidden unless Settings > Show completed research is on; while hidden, a small button under the
+                     chips ("Show 3 researched") reveals them for this view and "Hide researched" puts them away
+                     again (researchReveal, never saved). Each chip group
                      sits in its own row and wraps, so a phone never scrolls the page sideways. -->
                 <div class="research-filter">
                   <input
@@ -14333,7 +14368,7 @@
                   <div class="research-filter-row">
                     <span class="research-filter-label">Status</span>
                     <div class="research-filter-chips" role="group" aria-label="Filter research by status">
-                      {#each researchStatusOptions(showCompletedResearch) as opt (opt.key)}
+                      {#each researchStatusOptions(researchShowCompleted) as opt (opt.key)}
                         <button
                           class="ship-chip"
                           class:active={researchStatusPressed === opt.key}
@@ -14375,8 +14410,18 @@
                       {/each}
                     </div>
                   </div>
-                  {#if !showCompletedResearch && researchFiltered.hiddenResearched > 0}
-                    <p class="research-filter-note">{researchHiddenCountText(researchFiltered.hiddenResearched)}</p>
+                  {#if researchReveal !== null}
+                    {@const reveal = researchReveal.reveal}
+                    <div class="research-filter-reveal">
+                      <button
+                        type="button"
+                        class="ship-chip"
+                        aria-label={researchReveal.ariaLabel}
+                        on:click={() => (researchRevealResearched = reveal)}
+                      >
+                        {researchReveal.label}
+                      </button>
+                    </div>
                   {/if}
                 </div>
 
@@ -17195,7 +17240,7 @@
            uses), so the content below scrolls and is CLIPPED in its own region
            and never bleeds up under the tabs. See ConsoleTabs.svelte's .ctabs-wrap. -->
       <ConsoleTabs
-        tabs={LOGISTICS_TABS}
+        tabs={logisticsTabs}
         active={activeLogisticsTab}
         onSelect={(key) => (activeLogisticsTab = key as LogisticsTab)}
       />
@@ -20769,7 +20814,7 @@
         </SettingRow>
         <SettingRow
           label="Show completed research"
-          description="Shows blueprints you have already researched in the Research Lab's Research list. When off, they are hidden and the list says how many."
+          description="Shows blueprints you have already researched in the Research Lab's Research list. When off, they are hidden, and a button in the list shows them for that visit."
         >
           <Toggle
             label="Show completed research"
@@ -21724,13 +21769,15 @@
           class="nav-tab"
           class:active={activeTab === tab.key}
           on:click={() => (activeTab = tab.key)}
-          aria-label={navAttention.has(tab.key) ? `${tab.label} (needs attention)` : undefined}
+          aria-label={navTabAriaLabel(tab.label, navAttention.has(tab.key), tab.key === "logistics" ? uninspectedBlanks : 0)}
         >
           <span class="nav-tab-icon-wrap">
             <svg class="nav-tab-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               {#each tab.iconPaths as d}<path d={d} />{/each}
             </svg>
-            {#if navAttention.has(tab.key)}
+            {#if tab.key === "logistics" && uninspectedBlanks > 0}
+              <span class="nav-tab-count" aria-hidden="true">{uninspectedBlankBadgeText(uninspectedBlanks)}</span>
+            {:else if navAttention.has(tab.key)}
               <span class="nav-attention-dot" aria-hidden="true"></span>
             {/if}
           </span>
@@ -23444,6 +23491,27 @@
       0 0 0 2px var(--color-panel-bg-strong),
       0 0 5px 1px color-mix(in srgb, var(--color-warning) 55%, transparent);
     animation: nav-attention-pulse 2.4s ease-out infinite;
+  }
+  /* The uninspected-blank count on the Logistics nav entry (ledger Q19). The ConsoleTabs .ctab-count pill (the
+     Refugees tab's count, and the Crafted Blanks tab's) in the bar's tight space: the same accent fill, border, mono
+     digits and round ends, anchored to the icon's top-right corner where the attention dot sits (the two never show
+     together; the count wins). Sized to the 8px nav caption so "99+" still fits a ~60px tab at 375px. Static: an
+     unread count waits calmly, it does not pulse. aria-hidden; the button's aria-label carries the count. */
+  .nav-tab-count {
+    position: absolute;
+    top: -6px;
+    left: calc(100% - 6px);
+    padding: 0 4px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: calc(8px * var(--ui-scale));
+    line-height: 1.5;
+    letter-spacing: 0;
+    white-space: nowrap;
+    color: var(--color-text-primary);
+    background: rgba(var(--color-accent-rgb), 0.22);
+    border: 1px solid rgba(var(--color-accent-rgb), 0.4);
+    box-shadow: 0 0 0 2px var(--color-panel-bg-strong);
   }
   @keyframes nav-attention-pulse {
     0% {
@@ -25177,10 +25245,10 @@
     flex: 1 1 auto;
     min-width: 0;
   }
-  .research-filter-note {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--color-text-secondary);
+  /* The "Show 3 researched" / "Hide researched" button under the chips (ledger Q18): a .ship-chip like the filter
+     chips above it (about 32px tall), on its own line and only as wide as its label, so it wraps nowhere at 375px. */
+  .research-filter-reveal {
+    display: flex;
   }
   .research-filter-empty {
     display: flex;
