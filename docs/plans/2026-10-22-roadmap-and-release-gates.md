@@ -84,11 +84,15 @@ Notes from the code (2026-12-03), for the design:
   favorites live in localStorage per device (model.ts comment), so "favorited ships can't be submitted" would differ
   between devices until favorites move into the save (or into the 0.14.1 account).
 - There is no general "locked item" flag yet; "locked" would need defining (a new lock, or reuse favorites).
-Open questions (the user's calls, at design time):
-- Submitting a SHIP: must it be docked and idle; what happens to its captain and crew (unassigned, kept), its cargo,
-  and its installed systems (consumed with it, as the objective requires them)?
-- Do the submitted ship's systems need a minimum quality, or any Tier I piece?
-- Can an item that is only partly built (a ship missing one system) be submitted? (Reading: no, it must meet the spec.)
+ANSWERS (user, 2026-12-03, verbatim): "Ship has to be docked and idle, yes." / "Whatever is specified by the
+fulfillment order or whatever we'll wind up calling that particular quest." / "No. It will need exactly what is
+specified by the mission."
+- A submitted ship must be DOCKED and IDLE.
+- Quality and every other requirement come from the objective itself (working name "fulfillment order"; final name
+  open): each one states exactly what it needs.
+- No partial submissions: the item must match EXACTLY what the objective specifies.
+Still open (the user's call, at design time): what happens to a submitted ship's captain, crew and cargo (unassigned
+and kept, cargo returned to storage?), and its installed systems (consumed with it, since the objective requires them).
 Open questions for the 0.15.0 design (not decided; the user's calls):
 - Daily/weekly/monthly missions against the calm, no-guilt promise: the master design's weekly sector events
   (fleet_admiral_master_design.md 8.F.8) are framed "without daily-login guilt" and "absent players lose nothing they
