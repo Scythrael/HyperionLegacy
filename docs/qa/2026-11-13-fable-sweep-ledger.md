@@ -284,6 +284,9 @@ Fleet: 11 ships, 5 combat hulls on Repeat Crimson-Reaver Sweep (Standard Issue g
 - Q4 outmatched stop scope: "Second route on".
 - Q11 placeholders (canister 50 cr / margin 1.25, salvage knee 0.5): "Keep, tune in 0.16.0".
 - Q5 carrier crew count: done earlier (merged).
+- Q15 outmatched stop pace (2026-12-03): "Keep it, tune in 0.16.0". Repeat patrols that stop "outmatched" (3 of 5 in
+  the Standard-Issue fixture within 30 h) are working as designed; the pace (climb every 20 routes, wear, gear) is a
+  0.16.0 balancing item. Q16 phone catch-up (2026-12-03): E1, the exact crew-rollup cache (options doc).
 
 ## User request 2026-11-17: Research screen cleanup
 

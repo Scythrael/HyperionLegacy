@@ -24,6 +24,8 @@ docs/plans/2026-09-15-exploration-crew-saga-0.14.0-design.md (:31 and :590-591).
   answer 11b).
 - Every planned rarity tier switch-on ready (0.14.0 builds the readiness work; same doc, answers 1 to 10).
 - Weapon-specific crafted components (Plasma Cannon, Point-Defense Array realism fixes; recipe realism audit:464).
+- Repeat patrol "outmatched" stop pace (user 2026-12-03, "Keep it, tune in 0.16.0"): 3 of 5 Standard-Issue
+  test patrols stop within 30 h; tune the climb (every 20 routes, [PROVISIONAL]), wear and repair pause share together.
 
 ## Tutorial AI line (user, 2026-10-23, for 0.15.0)
 The tutorial AI should voice humor in adversity, for example: "Studies have found that a little humor in the face of adversity results in an improved mood and extra productivity." (source: docs/plans/2026-10-22-hotfix-0.13.11-secret-generator-capture.md, answer F3)
