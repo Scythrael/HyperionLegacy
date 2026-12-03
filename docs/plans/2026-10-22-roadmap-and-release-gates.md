@@ -49,8 +49,12 @@ Reading:
 - The tutorial can be REPLAYED and guides the same way, but tutorial rewards are claimed ONCE only (a replay pays
   nothing again).
 - Daily and weekly quests use the same guidance to lead the player where they need to go.
-- In the objectives panel: a "?" button (explain and guide) and a "GO" button (take me there). Proposal to confirm at
-  design time: "?" points out the way step by step, "GO" jumps straight to the screen.
+- In the objectives panel: a "?" button (explain and guide) and a "GO" button (take me there).
+- SETTLED (user, 2026-12-03, verbatim): "So, for the daily/weekly/monthly objectives, that's where the go will be used.
+  Otherwise, the ? can be used to show you where to go. The same dim the screen and highlight the area to click on to
+  get to where you're going." So: "GO" appears on daily/weekly/monthly objectives (jumps straight there); "?" shows
+  the way, using the SAME guidance look as the tutorial: the screen dims and the control to click next is highlighted,
+  step by step until the player arrives.
 Open questions for the 0.15.0 design (not decided; the user's calls):
 - Daily/weekly/monthly missions against the calm, no-guilt promise: the master design's weekly sector events
   (fleet_admiral_master_design.md 8.F.8) are framed "without daily-login guilt" and "absent players lose nothing they
